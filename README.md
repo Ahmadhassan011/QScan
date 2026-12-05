@@ -31,11 +31,15 @@ uv run qscan
 Your original photograph is only read, never modified. Export refuses an output folder that
 holds the photograph, so a Scan can never overwrite it.
 
-## Tests
+## Tests and checks
 
 ```bash
-uv run pytest
+uv run pytest                                      # tests only
+uv run ruff check && uv run mypy && uv run pytest  # everything CI runs
+git config core.hooksPath .githooks                # once per clone: run the checks before each commit
 ```
+
+To see the window without a display: `QT_QPA_PLATFORM=offscreen uv run python scripts/gui_smoke.py`.
 
 The tests drive the processing package's session interface (load, detect, preview, export) on
 synthetic Captures generated on the fly; there are no stored test images.

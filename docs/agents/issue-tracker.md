@@ -18,6 +18,8 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 
 Read the file at the referenced path. The user will normally pass the path or the issue number directly.
 
+A bare ticket number refers to the feature whose `spec.md` is `Status: ready-for-agent` (today `.scratch/qscan-v1/`). `.scratch/later-versions/` is a wayfinder map of open questions, not implementation tickets.
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.

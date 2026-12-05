@@ -16,7 +16,11 @@ dependencies = [
 qscan = "qscan_gui.app:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=8",
+    "ruff>=0.17.6",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -27,3 +31,22 @@ packages = ["src/qscan", "src/qscan_gui"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"PySide6".msg = "The processing package never imports PySide6; GUI code belongs in src/qscan_gui/."
+
+[tool.ruff.lint.per-file-ignores]
+"src/qscan_gui/**" = ["TID251"]
+"scripts/**" = ["TID251"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+ignore_missing_imports = true

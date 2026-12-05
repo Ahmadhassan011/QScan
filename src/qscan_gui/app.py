@@ -52,7 +52,9 @@ class CaptureView(QLabel):
         if self._page is None:
             return
         pixmap = QPixmap.fromImage(to_qimage(self._page.capture.image))
-        pixmap = pixmap.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        pixmap = pixmap.scaled(
+            self.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+        )
         scale = pixmap.width() / self._page.capture.size[0]
         corners = [QPointF(x * scale, y * scale) for x, y in self._page.corners]
         colour = QColor("orange") if self._page.needs_review else QColor("lime")

@@ -2,11 +2,11 @@ import subprocess
 import sys
 
 import cv2
-import pytest
 import numpy as np
+import pytest
 
-from qscan import Session
 from pdf_inspect import page_sizes_pt
+from qscan import Session
 from synthetic import warped_page_capture
 
 CORNER_TOLERANCE_PX = 8
