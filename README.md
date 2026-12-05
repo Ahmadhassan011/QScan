@@ -28,12 +28,13 @@ uv run qscan
    are listed in natural filename order (`img2` before `img10`).
 2. QScan detects the Page in each image. Select one in the list to see its four corners drawn on
    it (green; orange means **Needs Review**, when no Page was found and the whole image is used).
-3. Any file that can't be read as an image (an unsupported type, or a corrupt or empty file) is
-   skipped as an **Invalid Input**, and the **Problems** panel lists it with the reason. The other
+3. Any file that can't be read as an image (an unsupported type, or a corrupt or empty file),
+   and any folder that can't be opened, is skipped as an **Invalid Input**, and the **Problems** panel lists it with the reason. The other
    images still load.
 4. Click **Export…** and choose an output folder. QScan writes one Grayscale PNG Scan per image,
    corrected for perspective; `document.pdf`, with one page per Scan at its natural size at
-   300 DPI; and `report.txt`, listing the same problems as the panel, one per line.
+   300 DPI; and `report.txt`, listing the same problems as the panel, one per line. If no image
+   loaded, only `report.txt` is written.
 
 Your original photographs are only read, never modified. Export refuses an output folder that
 holds any of them, so a Scan can never overwrite one.

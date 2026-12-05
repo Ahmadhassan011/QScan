@@ -55,3 +55,13 @@ def warped_page_capture(path: Path) -> SyntheticCapture:
     image[mask > 0] = warped[mask > 0]
     cv2.imwrite(str(path), image)
     return SyntheticCapture(path=path, corners=corners, page=page)
+
+
+def mixed_capture_folder(folder: Path) -> Path:
+    """Fill `folder` with two Captures (desk2.png, desk10.jpg) and two Invalid Inputs (broken.png, notes.txt)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    warped_page_capture(folder / "desk2.png")
+    warped_page_capture(folder / "desk10.jpg")
+    (folder / "notes.txt").write_text("not an image")
+    (folder / "broken.png").write_bytes(b"not a PNG")
+    return folder

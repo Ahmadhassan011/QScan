@@ -24,14 +24,25 @@ def natural_key(path: Path) -> tuple[list[int | str], str]:
     return key, str(path)
 
 
-def _expand(paths: Iterable[str | Path]) -> list[Path]:
-    """Each folder becomes the files directly inside it; duplicates are dropped."""
+def _expand(paths: Iterable[str | Path]) -> tuple[list[Path], list[InvalidInput]]:
+    """Each folder becomes the files directly inside it; duplicates are dropped.
+
+    A folder that cannot be listed becomes an Invalid Input.
+    """
     expanded: dict[Path, Path] = {}
+    unreadable = []
     for path in map(Path, paths):
-        members = sorted(p for p in path.iterdir() if p.is_file()) if path.is_dir() else [path]
+        if path.is_dir():
+            try:
+                members = [p for p in path.iterdir() if p.is_file()]
+            except OSError as error:
+                unreadable.append(InvalidInput(path, f"Cannot open the folder ({error.strerror or error})"))
+                continue
+        else:
+            members = [path]
         for member in members:
             expanded.setdefault(member.resolve(), member)
-    return list(expanded.values())
+    return list(expanded.values()), unreadable
 
 
 def _read(path: Path) -> Capture | InvalidInput:
@@ -55,11 +66,14 @@ def _read(path: Path) -> Capture | InvalidInput:
 
 
 def load_captures(paths: Iterable[str | Path]) -> LoadResult:
-    captures, invalid_inputs = [], []
-    for path in sorted(_expand(paths), key=natural_key):
+    files, invalid_inputs = _expand(paths)
+    captures = []
+    for path in files:
         item = _read(path)
         if isinstance(item, Capture):
             captures.append(item)
         else:
             invalid_inputs.append(item)
+    captures.sort(key=lambda capture: natural_key(capture.path))
+    invalid_inputs.sort(key=lambda invalid_input: natural_key(invalid_input.path))
     return LoadResult(captures=captures, invalid_inputs=invalid_inputs)

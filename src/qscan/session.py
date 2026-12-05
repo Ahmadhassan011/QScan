@@ -30,10 +30,11 @@ def _scan_names(pages: list[Page]) -> list[str]:
     """One file name per Scan, from its Capture's name; a repeated name gets a numeric suffix."""
     names: list[str] = []
     for page in pages:
-        stem, name, n = page.capture.path.stem, f"{page.capture.path.stem}.png", 1
+        stem = page.capture.path.stem
+        name, suffix = f"{stem}.png", 1
         while name in names:
-            n += 1
-            name = f"{stem}-{n}.png"
+            suffix += 1
+            name = f"{stem}-{suffix}.png"
         names.append(name)
     return names
 
@@ -62,7 +63,7 @@ class Session:
         return result
 
     def report_lines(self) -> list[str]:
-        """The problems in this batch, one line each, as written to report.txt."""
+        """The problems found in the loaded files, one line each, as written to report.txt."""
         return [_report_line(item) for item in self.invalid_inputs]
 
     def detect(self) -> list[Page]:
@@ -86,12 +87,11 @@ class Session:
     def export(self, output_dir: str | Path) -> ExportResult:
         """Write each Scan as PNG, the Document as one PDF at 300 DPI, and report.txt into `output_dir`.
 
-        Raises ValueError if there are no Pages, or if `output_dir` is the folder
-        of any Capture, so that outputs can never overwrite or mix with the originals.
+        With no Pages, only report.txt is written. Raises ValueError if `output_dir`
+        is the folder of any Capture, so that outputs can never overwrite or mix
+        with the originals.
         """
         output_dir = Path(output_dir)
-        if not self.pages:
-            raise ValueError("There are no Pages to export")
         for capture in self.captures:
             if output_dir.resolve() == capture.path.parent.resolve():
                 raise ValueError(f"The output folder must not be the folder of {capture.path.name}")
@@ -103,9 +103,11 @@ class Session:
             if not cv2.imwrite(str(scan_path), scan):
                 raise OSError(f"Could not write {scan_path}")
             scan_paths.append(scan_path)
-        pdf_path = output_dir / PDF_NAME
-        layout = img2pdf.get_fixed_dpi_layout_fun((PDF_DPI, PDF_DPI))
-        pdf_path.write_bytes(img2pdf.convert([str(p) for p in scan_paths], layout_fun=layout))
+        pdf_path = None
+        if scan_paths:
+            pdf_path = output_dir / PDF_NAME
+            layout = img2pdf.get_fixed_dpi_layout_fun((PDF_DPI, PDF_DPI))
+            pdf_path.write_bytes(img2pdf.convert([str(p) for p in scan_paths], layout_fun=layout))
         report_path = output_dir / REPORT_NAME
         report_path.write_text("".join(f"{line}\n" for line in self.report_lines()), encoding="utf-8")
         return ExportResult(scan_paths=scan_paths, pdf_path=pdf_path, report_path=report_path)

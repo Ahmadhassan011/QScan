@@ -53,5 +53,5 @@ class LoadResult:
 @dataclass
 class ExportResult:
     scan_paths: list[Path]
-    pdf_path: Path
+    pdf_path: Path | None  # None when there were no Pages to put in a Document
     report_path: Path

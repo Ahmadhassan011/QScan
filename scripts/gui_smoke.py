@@ -36,13 +36,9 @@ def main() -> None:
     folder = args.out / "captures"
     if args.image is None:
         sys.path.insert(0, str(ROOT / "tests"))
-        from synthetic import warped_page_capture
+        from synthetic import mixed_capture_folder
 
-        folder.mkdir(exist_ok=True)
-        warped_page_capture(folder / "desk2.png")
-        warped_page_capture(folder / "desk10.jpg")
-        (folder / "notes.txt").write_text("not an image")
-        (folder / "broken.png").write_bytes(b"not a PNG")
+        mixed_capture_folder(folder)
 
     for dialog in ("critical", "warning", "information", "question"):
         setattr(QMessageBox, dialog, staticmethod(_fail_on_dialog))
@@ -67,7 +63,7 @@ def main() -> None:
     window.grab().save(str(args.out / "export.png"))
 
     print(f"status: {window.status.text()}")
-    print(f"problems: {window.failure_panel.count()}, report: {(args.out / 'export' / 'report.txt').read_text()!r}")
+    print(f"problems: {window.problems_panel.count()}, report: {(args.out / 'export' / 'report.txt').read_text()!r}")
     print(f"screenshots: {args.out / 'open.png'}, {args.out / 'export.png'}")
 
 

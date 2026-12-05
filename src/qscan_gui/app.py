@@ -96,9 +96,9 @@ class MainWindow(QMainWindow):
         self.page_list = QListWidget()
         self.page_list.setMaximumWidth(260)
         self.page_list.currentRowChanged.connect(self._show_page_at)
-        self.failure_title = QLabel()
-        self.failure_panel = QListWidget()
-        self.failure_panel.setMaximumHeight(120)
+        self.problems_title = QLabel()
+        self.problems_panel = QListWidget()
+        self.problems_panel.setMaximumHeight(120)
 
         buttons = QHBoxLayout()
         buttons.addWidget(open_files_button)
@@ -111,13 +111,13 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout()
         layout.addLayout(buttons)
         layout.addLayout(pages, stretch=1)
-        layout.addWidget(self.failure_title)
-        layout.addWidget(self.failure_panel)
+        layout.addWidget(self.problems_title)
+        layout.addWidget(self.problems_panel)
         layout.addWidget(self.status)
         central = QWidget()
         central.setLayout(layout)
         self.setCentralWidget(central)
-        self._show_failures()
+        self._show_problems()
 
     def open_files(self) -> None:
         paths, _ = QFileDialog.getOpenFileNames(self, "Open images", "", IMAGE_FILTER)
@@ -143,8 +143,8 @@ class MainWindow(QMainWindow):
             self.page_list.setCurrentRow(0)
         else:
             self.view.show_page(None)
-        self._show_failures()
-        self.export_button.setEnabled(bool(pages))
+        self._show_problems()
+        self.export_button.setEnabled(bool(pages or result.invalid_inputs))
         skipped = f", {len(result.invalid_inputs)} skipped" if result.invalid_inputs else ""
         self.status.setText(f"Loaded {len(pages)} image(s){skipped}")
 
@@ -152,11 +152,11 @@ class MainWindow(QMainWindow):
         if 0 <= row < len(self.session.pages):
             self.view.show_page(self.session.pages[row])
 
-    def _show_failures(self) -> None:
+    def _show_problems(self) -> None:
         lines = self.session.report_lines()
-        self.failure_panel.clear()
-        self.failure_panel.addItems(lines)
-        self.failure_title.setText(f"Problems ({len(lines)})" if lines else "Problems: none")
+        self.problems_panel.clear()
+        self.problems_panel.addItems(lines)
+        self.problems_title.setText(f"Problems ({len(lines)})" if lines else "Problems: none")
 
     def export(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Choose output folder")
@@ -167,8 +167,10 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as error:
             QMessageBox.critical(self, "Export failed", str(error))
             return
-        files = f"{len(result.scan_paths)} image(s), {result.pdf_path.name} and {result.report_path.name}"
-        self.status.setText(f"Exported {files} to {folder}")
+        written = [f"{len(result.scan_paths)} image(s)", result.report_path.name]
+        if result.pdf_path is not None:
+            written.insert(1, result.pdf_path.name)
+        self.status.setText(f"Exported {', '.join(written)} to {folder}")
 
 
 def main() -> None:

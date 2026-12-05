@@ -1,5 +1,6 @@
 """Loading Captures: files and folders, formats, EXIF rotation and Invalid Inputs."""
 
+import os
 from pathlib import Path
 
 import cv2
@@ -12,11 +13,15 @@ from qscan import Session
 EXIF_ORIENTATION = 0x0112
 
 
-def write_image(path: Path, width: int = 80, height: int = 40) -> Path:
-    """Write a small grey image with a white square in its top-left corner."""
+def marked_image(width: int = 80, height: int = 40) -> np.ndarray:
+    """A small grey BGR image with a white square in its top-left corner."""
     image = np.full((height, width, 3), 90, np.uint8)
     image[:10, :10] = 255
-    assert cv2.imwrite(str(path), image)
+    return image
+
+
+def write_image(path: Path) -> Path:
+    assert cv2.imwrite(str(path), marked_image())
     return path
 
 
@@ -71,8 +76,7 @@ def test_each_supported_format_loads(tmp_path, extension):
 
 @pytest.mark.parametrize("extension", [".jpg", ".png", ".webp", ".tiff"])
 def test_an_exif_rotated_capture_loads_upright(tmp_path, extension):
-    stored = np.full((40, 80, 3), 90, np.uint8)
-    stored[:10, :10] = 255  # white square top-left as stored
+    stored = marked_image()  # white square top-left as stored
     exif = Image.Exif()
     exif[EXIF_ORIENTATION] = 6  # display = stored turned 90° clockwise
     path = tmp_path / f"phone{extension}"
@@ -105,7 +109,7 @@ def test_unsupported_and_corrupt_files_become_invalid_inputs_and_the_rest_load(t
     assert "not found" in reasons["missing.png"].lower()
 
 
-def test_a_batch_with_only_invalid_inputs_loads_no_captures(tmp_path):
+def test_only_invalid_inputs_load_no_captures(tmp_path):
     (tmp_path / "notes.txt").write_text("not an image")
 
     session = Session()
@@ -113,3 +117,20 @@ def test_a_batch_with_only_invalid_inputs_loads_no_captures(tmp_path):
 
     assert result.captures == [] and session.captures == []
     assert names(session.invalid_inputs) == ["notes.txt"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read any folder")
+def test_an_unreadable_folder_becomes_an_invalid_input_and_the_rest_load(tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    write_image(locked / "hidden.png")
+    good = write_image(tmp_path / "good.png")
+    locked.chmod(0)
+    try:
+        result = Session().load([locked, good])
+    finally:
+        locked.chmod(0o755)
+
+    assert names(result.captures) == ["good.png"]
+    (invalid,) = result.invalid_inputs
+    assert invalid.path == locked and "folder" in invalid.reason.lower()
