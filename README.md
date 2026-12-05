@@ -1,5 +1,7 @@
 # QScan
 
+Quality in every page.
+
 A desktop document scanner. It turns a photograph of a document (a **Capture**) into a clean,
 perspective-corrected **Scan** and a PDF of the **Document**. Vocabulary follows
 [`GLOSSARY.md`](GLOSSARY.md).
