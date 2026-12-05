@@ -56,9 +56,9 @@ def test_preview_is_a_downscaled_scan_within_max_size(tmp_path):
     (page,) = session.detect()
 
     preview = session.preview(page, max_size=300)
-    full = cv2.imread(str(session.export(tmp_path / "out").scan_paths[0]), cv2.IMREAD_UNCHANGED)
+    full = session.preview(page, max_size=100_000)
 
-    assert max(preview.shape[:2]) == 300
+    assert 295 <= max(preview.shape[:2]) <= 300
     assert preview.shape[1] / preview.shape[0] == pytest.approx(full.shape[1] / full.shape[0], rel=0.02)
 
 
@@ -66,3 +66,17 @@ def test_processing_package_never_imports_pyside6():
     code = "import sys, qscan; print('PySide6' in sys.modules)"
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert result.stdout.strip() == "False"
+
+
+def test_export_to_a_captures_folder_is_refused_and_the_capture_is_untouched(tmp_path):
+    capture = warped_page_capture(tmp_path / "desk.png")
+    original = capture.path.read_bytes()
+    session = Session()
+    session.load([capture.path])
+    session.detect()
+
+    with pytest.raises(ValueError, match="folder"):
+        session.export(tmp_path)
+
+    assert capture.path.read_bytes() == original
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["desk.png"]

@@ -57,16 +57,18 @@ class Session:
 
     def preview(self, page: Page, max_size: int) -> np.ndarray:
         """A Scan of `page` rendered no larger than `max_size` on its longest side."""
-        scan = render_scan(page.capture.image, page.corners)
-        h, w = scan.shape[:2]
-        scale = max_size / max(h, w)
-        if scale >= 1:
-            return scan
-        return cv2.resize(scan, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        return render_scan(page.capture.image, page.corners, max_size)
 
     def export(self, output_dir: str | Path) -> ExportResult:
-        """Write each Scan as PNG and the Document as one PDF at 300 DPI into `output_dir`."""
+        """Write each Scan as PNG and the Document as one PDF at 300 DPI into `output_dir`.
+
+        Raises ValueError if `output_dir` is the folder of any Capture, so that
+        outputs can never overwrite or mix with the originals.
+        """
         output_dir = Path(output_dir)
+        for capture in self.captures:
+            if output_dir.resolve() == capture.path.parent.resolve():
+                raise ValueError(f"The output folder must not be the folder of {capture.path.name}")
         output_dir.mkdir(parents=True, exist_ok=True)
         scan_paths = []
         for page in self.pages:

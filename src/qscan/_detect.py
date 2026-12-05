@@ -7,6 +7,8 @@ never raises on a readable Capture.
 import cv2
 import numpy as np
 
+from ._render import to_grayscale
+
 _WORK_SIZE = 1000  # longest side, in pixels, that detection runs at
 _MIN_AREA_FRACTION = 0.15
 
@@ -50,7 +52,7 @@ def detect_page(image: np.ndarray) -> np.ndarray | None:
     h, w = image.shape[:2]
     scale = min(1.0, _WORK_SIZE / max(h, w))
     small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY) if small.ndim == 3 else small
+    gray = to_grayscale(small)
     min_area = _MIN_AREA_FRACTION * gray.shape[0] * gray.shape[1]
     for mask in _candidate_masks(gray):
         quad = _best_quad(mask, min_area)

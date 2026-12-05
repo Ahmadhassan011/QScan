@@ -26,7 +26,8 @@ uv run qscan
 3. Click **Export…** and choose an output folder. QScan writes a Grayscale PNG Scan, corrected
    for perspective, and `document.pdf`, whose page is the Scan's natural size at 300 DPI.
 
-Your original photograph is only read, never modified.
+Your original photograph is only read, never modified. Export refuses an output folder that
+holds the photograph, so a Scan can never overwrite it.
 
 ## Tests
 

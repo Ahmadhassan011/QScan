@@ -113,7 +113,7 @@ class MainWindow(QMainWindow):
             return
         try:
             result = self.session.export(folder)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             QMessageBox.critical(self, "Export failed", str(error))
             return
         names = ", ".join(p.name for p in [*result.scan_paths, result.pdf_path])

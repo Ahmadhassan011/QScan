@@ -16,7 +16,7 @@ class SyntheticCapture:
     page: np.ndarray  # the flat Page before warping, BGR
 
 
-def _page() -> np.ndarray:
+def _flat_page_image() -> np.ndarray:
     rng = np.random.default_rng(1)
     page = np.full((PAGE_H, PAGE_W, 3), 245, np.uint8)
     for y in range(120, PAGE_H - 100, 45):
@@ -48,10 +48,10 @@ def warped_page_capture(path: Path) -> SyntheticCapture:
     corners = np.float32([[420, 110], [1180, 170], [1230, 1090], [350, 1040]])
     src = np.float32([[0, 0], [PAGE_W - 1, 0], [PAGE_W - 1, PAGE_H - 1], [0, PAGE_H - 1]])
     homography = cv2.getPerspectiveTransform(src, corners)
-    capture = _cluttered_background(h, w)
-    page = _page()
+    image = _cluttered_background(h, w)
+    page = _flat_page_image()
     warped = cv2.warpPerspective(page, homography, (w, h))
     mask = cv2.warpPerspective(np.full((PAGE_H, PAGE_W), 255, np.uint8), homography, (w, h))
-    capture[mask > 0] = warped[mask > 0]
-    cv2.imwrite(str(path), capture)
+    image[mask > 0] = warped[mask > 0]
+    cv2.imwrite(str(path), image)
     return SyntheticCapture(path=path, corners=corners, page=page)
