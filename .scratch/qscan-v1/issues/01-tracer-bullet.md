@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The project is managed with `uv`, `pyproject.toml` and Python 3.12; dependencies are PySide6, OpenCV, NumPy, scikit-image and img2pdf, with pytest as a development dependency
 - [x] The processing package exposes the session interface and never imports PySide6

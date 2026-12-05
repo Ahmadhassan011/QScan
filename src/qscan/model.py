@@ -35,6 +35,23 @@ class Page:
 
 
 @dataclass
+class InvalidInput:
+    """A file supplied as a Capture that cannot be read as an image, and why."""
+
+    path: Path
+    reason: str
+
+
+@dataclass
+class LoadResult:
+    """The Captures loaded, in natural filename order, and the Invalid Inputs skipped."""
+
+    captures: list[Capture]
+    invalid_inputs: list[InvalidInput]
+
+
+@dataclass
 class ExportResult:
     scan_paths: list[Path]
     pdf_path: Path
+    report_path: Path

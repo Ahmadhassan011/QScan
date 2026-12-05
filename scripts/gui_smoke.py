@@ -1,9 +1,10 @@
 """Drive the QScan window without a display and save screenshots, to see the GUI working.
 
-    QT_QPA_PLATFORM=offscreen uv run python scripts/gui_smoke.py [--image PATH] [--out DIR]
+    QT_QPA_PLATFORM=offscreen uv run python scripts/gui_smoke.py [--image PATH ...] [--out DIR]
 
-Opens the image (default: a synthetic Capture from tests/synthetic.py), saves
-`open.png` of the window, exports to DIR/export, and saves `export.png`.
+Opens the images (default: a folder of two synthetic Captures from
+tests/synthetic.py plus two Invalid Inputs), saves `open.png` of the window,
+exports to DIR/export, and saves `export.png`.
 File dialogs are replaced so nothing waits for input.
 """
 
@@ -22,17 +23,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--image", type=Path, help="Capture to open (default: synthetic)")
+    parser.add_argument("--image", type=Path, nargs="+", help="Captures to open (default: a synthetic folder)")
     parser.add_argument("--out", type=Path, default=Path(tempfile.mkdtemp(prefix="qscan-smoke-")))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    image = args.image
-    if image is None:
+    folder = args.out / "captures"
+    if args.image is None:
         sys.path.insert(0, str(ROOT / "tests"))
         from synthetic import warped_page_capture
 
-        image = warped_page_capture(args.out / "synthetic.png").path
+        folder.mkdir(exist_ok=True)
+        warped_page_capture(folder / "desk2.png")
+        warped_page_capture(folder / "desk10.jpg")
+        (folder / "notes.txt").write_text("not an image")
+        (folder / "broken.png").write_bytes(b"not a PNG")
 
     app = QApplication([])
     window = MainWindow()
@@ -40,8 +45,12 @@ def main() -> None:
     window.show()
     app.processEvents()
 
-    with mock.patch.object(QFileDialog, "getOpenFileName", return_value=(str(image), "")):
-        window.open_capture()
+    if args.image is None:
+        with mock.patch.object(QFileDialog, "getExistingDirectory", return_value=str(folder)):
+            window.open_folder()
+    else:
+        with mock.patch.object(QFileDialog, "getOpenFileNames", return_value=([str(p) for p in args.image], "")):
+            window.open_files()
     app.processEvents()
     window.grab().save(str(args.out / "open.png"))
 
@@ -51,6 +60,7 @@ def main() -> None:
     window.grab().save(str(args.out / "export.png"))
 
     print(f"status: {window.status.text()}")
+    print(f"problems: {window.failure_panel.count()}, report: {(args.out / 'export' / 'report.txt').read_text()!r}")
     print(f"screenshots: {args.out / 'open.png'}, {args.out / 'export.png'}")
 
 

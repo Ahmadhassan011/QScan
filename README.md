@@ -2,8 +2,8 @@
 
 Quality in every page.
 
-A desktop document scanner. It turns a photograph of a document (a **Capture**) into a clean,
-perspective-corrected **Scan** and a PDF of the **Document**. Vocabulary follows
+A desktop document scanner. It turns photographs of documents (**Captures**) into clean,
+perspective-corrected **Scans** and one PDF of the **Document**. Vocabulary follows
 [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Setup
@@ -22,14 +22,21 @@ uv downloads Python 3.12 itself if it isn't installed.
 uv run qscan
 ```
 
-1. Click **Open image…** and choose a JPG or PNG photograph of a document.
-2. QScan detects the Page and draws its four corners on the Capture (green; orange means
-   **Needs Review**, when no Page was found and the whole image is used).
-3. Click **Export…** and choose an output folder. QScan writes a Grayscale PNG Scan, corrected
-   for perspective, and `document.pdf`, whose page is the Scan's natural size at 300 DPI.
+1. Click **Open images…** to choose one or more photographs, or **Open folder…** to take every
+   file directly inside a folder (subfolders are not searched). JPG/JPEG, PNG, BMP, TIFF/TIF and
+   WEBP are accepted, and the rotation a phone stores in a photo's EXIF data is applied. Images
+   are listed in natural filename order (`img2` before `img10`).
+2. QScan detects the Page in each image. Select one in the list to see its four corners drawn on
+   it (green; orange means **Needs Review**, when no Page was found and the whole image is used).
+3. Any file that can't be read as an image (an unsupported type, or a corrupt or empty file) is
+   skipped as an **Invalid Input**, and the **Problems** panel lists it with the reason. The other
+   images still load.
+4. Click **Export…** and choose an output folder. QScan writes one Grayscale PNG Scan per image,
+   corrected for perspective; `document.pdf`, with one page per Scan at its natural size at
+   300 DPI; and `report.txt`, listing the same problems as the panel, one per line.
 
-Your original photograph is only read, never modified. Export refuses an output folder that
-holds the photograph, so a Scan can never overwrite it.
+Your original photographs are only read, never modified. Export refuses an output folder that
+holds any of them, so a Scan can never overwrite one.
 
 ## Tests and checks
 

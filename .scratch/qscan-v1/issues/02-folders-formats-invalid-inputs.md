@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Tracer bullet)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Opening a folder loads its images in natural order (`img2` before `img10`) and ignores subfolders
-- [ ] All five formats load, and an image with an EXIF rotation tag is loaded upright
-- [ ] Unsupported extensions and corrupt image files become Invalid Inputs with reasons, while the valid files in the same batch still load
-- [ ] The failure panel lists each Invalid Input with its file name and reason
-- [ ] Export writes `report.txt` with one line per Invalid Input, and every valid Capture produces a Scan and a page in the PDF
-- [ ] Session tests cover folder expansion and order, EXIF rotation, and Invalid Input handling
+- [x] Opening a folder loads its images in natural order (`img2` before `img10`) and ignores subfolders
+- [x] All five formats load, and an image with an EXIF rotation tag is loaded upright
+- [x] Unsupported extensions and corrupt image files become Invalid Inputs with reasons, while the valid files in the same batch still load
+- [x] The failure panel lists each Invalid Input with its file name and reason
+- [x] Export writes `report.txt` with one line per Invalid Input, and every valid Capture produces a Scan and a page in the PDF
+- [x] Session tests cover folder expansion and order, EXIF rotation, and Invalid Input handling

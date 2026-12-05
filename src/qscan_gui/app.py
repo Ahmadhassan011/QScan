@@ -1,4 +1,4 @@
-"""Minimal QScan window: open one Capture, see its detected Page, export the Scan and PDF."""
+"""Minimal QScan window: open images or a folder, see each detected Page and any problems, export."""
 
 import sys
 
@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPushButton,
@@ -17,9 +19,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from qscan import Page, Session
+from qscan import SUPPORTED_EXTENSIONS, Page, Session
 
-IMAGE_FILTER = "Images (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"
+# Qt's name filters are case-sensitive on Linux, so list both cases.
+_EXTENSIONS = sorted(SUPPORTED_EXTENSIONS)
+_PATTERNS = " ".join([f"*{ext}" for ext in _EXTENSIONS] + [f"*{ext.upper()}" for ext in _EXTENSIONS])
+IMAGE_FILTER = f"Images ({_PATTERNS});;All files (*)"
 
 
 def to_qimage(image: np.ndarray) -> QImage:
@@ -35,14 +40,18 @@ class CaptureView(QLabel):
     """Shows a Capture scaled to fit, with its Page's corners drawn on top."""
 
     def __init__(self) -> None:
-        super().__init__("Open an image to begin")
+        super().__init__("Open images or a folder to begin")
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setMinimumSize(640, 480)
         self._page: Page | None = None
 
-    def show_page(self, page: Page) -> None:
+    def show_page(self, page: Page | None) -> None:
         self._page = page
-        self._redraw()
+        if page is None:
+            self.clear()
+            self.setText("No image to show")
+        else:
+            self._redraw()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (Qt override)
         super().resizeEvent(event)
@@ -75,39 +84,79 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("QScan")
         self.session = Session()
 
-        open_button = QPushButton("Open image…")
-        open_button.clicked.connect(self.open_capture)
+        open_files_button = QPushButton("Open images…")
+        open_files_button.clicked.connect(self.open_files)
+        open_folder_button = QPushButton("Open folder…")
+        open_folder_button.clicked.connect(self.open_folder)
         self.export_button = QPushButton("Export…")
         self.export_button.setEnabled(False)
         self.export_button.clicked.connect(self.export)
         self.status = QLabel()
         self.view = CaptureView()
+        self.page_list = QListWidget()
+        self.page_list.setMaximumWidth(260)
+        self.page_list.currentRowChanged.connect(self._show_page_at)
+        self.failure_title = QLabel()
+        self.failure_panel = QListWidget()
+        self.failure_panel.setMaximumHeight(120)
 
         buttons = QHBoxLayout()
-        buttons.addWidget(open_button)
+        buttons.addWidget(open_files_button)
+        buttons.addWidget(open_folder_button)
         buttons.addWidget(self.export_button)
         buttons.addStretch()
+        pages = QHBoxLayout()
+        pages.addWidget(self.page_list)
+        pages.addWidget(self.view, stretch=1)
         layout = QVBoxLayout()
         layout.addLayout(buttons)
-        layout.addWidget(self.view, stretch=1)
+        layout.addLayout(pages, stretch=1)
+        layout.addWidget(self.failure_title)
+        layout.addWidget(self.failure_panel)
         layout.addWidget(self.status)
         central = QWidget()
         central.setLayout(layout)
         self.setCentralWidget(central)
+        self._show_failures()
 
-    def open_capture(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Open image", "", IMAGE_FILTER)
-        if not path:
-            return
-        try:
-            self.session.load([path])
-        except ValueError as error:
-            QMessageBox.warning(self, "Invalid Input", str(error))
-            return
-        (page,) = self.session.detect()
-        self.view.show_page(page)
-        self.status.setText(f"Needs Review: {page.reason}" if page.needs_review else "Page detected")
-        self.export_button.setEnabled(True)
+    def open_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "Open images", "", IMAGE_FILTER)
+        if paths:
+            self._load(paths)
+
+    def open_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Open folder")
+        if folder:
+            self._load([folder])
+
+    def _load(self, paths: list[str]) -> None:
+        result = self.session.load(paths)
+        pages = self.session.detect()
+        self.page_list.clear()
+        for page in pages:
+            item = QListWidgetItem(page.capture.path.name)
+            if page.needs_review:
+                item.setForeground(QColor("darkorange"))
+                item.setToolTip(f"Needs Review: {page.reason}")
+            self.page_list.addItem(item)
+        if pages:
+            self.page_list.setCurrentRow(0)
+        else:
+            self.view.show_page(None)
+        self._show_failures()
+        self.export_button.setEnabled(bool(pages))
+        skipped = f", {len(result.invalid_inputs)} skipped" if result.invalid_inputs else ""
+        self.status.setText(f"Loaded {len(pages)} image(s){skipped}")
+
+    def _show_page_at(self, row: int) -> None:
+        if 0 <= row < len(self.session.pages):
+            self.view.show_page(self.session.pages[row])
+
+    def _show_failures(self) -> None:
+        lines = self.session.report_lines()
+        self.failure_panel.clear()
+        self.failure_panel.addItems(lines)
+        self.failure_title.setText(f"Problems ({len(lines)})" if lines else "Problems: none")
 
     def export(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Choose output folder")
@@ -118,8 +167,8 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as error:
             QMessageBox.critical(self, "Export failed", str(error))
             return
-        names = ", ".join(p.name for p in [*result.scan_paths, result.pdf_path])
-        self.status.setText(f"Exported {names} to {folder}")
+        files = f"{len(result.scan_paths)} image(s), {result.pdf_path.name} and {result.report_path.name}"
+        self.status.setText(f"Exported {files} to {folder}")
 
 
 def main() -> None:
