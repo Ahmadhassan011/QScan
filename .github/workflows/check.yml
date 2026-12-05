@@ -15,3 +15,8 @@ jobs:
       - run: uv run ruff check
       - run: uv run mypy
       - run: uv run pytest -q
+      # Crash check of the window, not a GUI test: Qt's offscreen platform needs these system libraries.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - run: uv run python scripts/gui_smoke.py
+        env:
+          QT_QPA_PLATFORM: offscreen

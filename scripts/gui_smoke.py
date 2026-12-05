@@ -5,7 +5,8 @@
 Opens the images (default: a folder of two synthetic Captures from
 tests/synthetic.py plus two Invalid Inputs), saves `open.png` of the window,
 exports to DIR/export, and saves `export.png`.
-File dialogs are replaced so nothing waits for input.
+File dialogs are replaced so nothing waits for input, and an error dialog
+ends the script with a non-zero exit, so CI fails instead of hanging.
 """
 
 import argparse
@@ -14,11 +15,15 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from qscan_gui.app import MainWindow
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _fail_on_dialog(_parent, title: str, text: str, *args, **kwargs) -> None:
+    raise SystemExit(f"{title}: {text}")
 
 
 def main() -> None:
@@ -39,6 +44,8 @@ def main() -> None:
         (folder / "notes.txt").write_text("not an image")
         (folder / "broken.png").write_bytes(b"not a PNG")
 
+    for dialog in ("critical", "warning", "information", "question"):
+        setattr(QMessageBox, dialog, staticmethod(_fail_on_dialog))
     app = QApplication([])
     window = MainWindow()
     window.resize(1000, 750)
